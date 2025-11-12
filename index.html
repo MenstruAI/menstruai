@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MenstruAI – Smart Strip Analyzer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root{
+      --bg: #f4fafb;
+      --bg-2: #ffffff;
+      --text: #202124;
+      --card: #ffffff;
+      --accent: #2b8a7e;
+      --accent2: #6f42c1;
+      --muted: #6b6b6b;
+      --soft-btn: #e9eef0;
+      --control-border: rgba(0,0,0,0.06);
+      --drop-border: rgba(43,138,126,0.12);
+      --sel-bg: rgba(43,138,126,0.04);
+    }
+    body.dark{
+      --bg: #0f1113;
+      --bg-2: #121315;
+      --text: #eaeaea;
+      --card: #151618;
+      --accent: #21c7d9;
+      --accent2: #b892ff;
+      --muted: #9a9aa0;
+      --soft-btn: #2a2a2a;
+      --control-border: rgba(255,255,255,0.06);
+      --drop-border: rgba(33,199,217,0.18);
+      --sel-bg: rgba(33,199,217,0.06);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;font-family:'Poppins',sans-serif;background:linear-gradient(160deg,var(--bg),var(--bg-2));color:var(--text);
+      display:flex;justify-content:center;padding:20px;
+    }
+
+    .container{
+      width:100%;max-width:1100px;
+    }
+
+    header{
+      display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap;
+    }
+
+    .brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .logo{
+      width:64px;height:64px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+      display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:20px;box-shadow:0 10px 30px rgba(43,138,126,0.12);
+      flex-shrink:0;
+    }
+    h1{font-size:20px;margin:0;color:var(--accent2)}
+    p.lead{margin:6px 0 0 0;color:var(--muted);max-width:720px}
+
+    .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+    .icon-btn{
+      background:var(--card);border:1px solid var(--control-border);padding:8px 12px;border-radius:10px;cursor:pointer;
+      display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--text);transition:transform .18s, box-shadow .18s;
+    }
+    .icon-btn:hover{transform:translateY(-3px);box-shadow:0 8px 30px rgba(0,0,0,0.06)}
+
+    .icon-btn small{font-size:12px;color:var(--muted)}
+
+    .theme-switch{display:inline-flex;align-items:center;gap:10px;}
+    .switch {
+      width:56px;height:30px;border-radius:999px;background:linear-gradient(180deg,var(--soft-btn),transparent);
+      display:inline-flex;align-items:center;padding:4px;position:relative;cursor:pointer;border:1px solid var(--control-border);
+      transition:background .22s;
+    }
+    .switch .knob{
+      width:22px;height:22px;border-radius:999px;background:linear-gradient(180deg,#fff, #eee);
+      display:inline-flex;align-items:center;justify-content:center;font-size:14px;transform:translateX(0);
+      transition:transform .28s cubic-bezier(.2,.9,.2,1), background .22s;
+      box-shadow:0 6px 18px rgba(0,0,0,0.08);
+    }
+    body.dark .switch{background:linear-gradient(180deg,var(--soft-btn),rgba(255,255,255,0.02))}
+    body.dark .switch .knob{background:linear-gradient(180deg,#fff,#ffdba6);}
+    .switch.sun .knob{ transform: translateX(26px); }
+    .switch .icon {font-size:13px;display:inline-block;transform:translateY(0);transition:transform .18s, opacity .18s;}
+
+    .grid{
+      display:grid;grid-template-columns:1fr 360px;gap:18px;align-items:start;
+    }
+
+    .card{
+      background:var(--card);border-radius:14px;padding:18px;box-shadow:0 18px 40px rgba(16,24,40,0.06);
+    }
+
+    .uploader{display:flex;flex-direction:column;gap:12px}
+    #fileLabel{
+      border:2px dashed var(--drop-border);padding:18px;border-radius:12px;text-align:center;cursor:pointer;
+      background:linear-gradient(180deg, rgba(255,255,255,0.6), transparent); color:var(--text);
+    }
+    #fileInput{display:none}
+
+    #previewWrap{position:relative;margin-top:12px;border-radius:10px;overflow:hidden;background:linear-gradient(180deg,rgba(0,0,0,0.02),transparent)}
+    canvas{display:block;width:100%;height:auto;max-height:520px;background:transparent}
+    .selection{position:absolute;border:2px dashed var(--accent);display:none;pointer-events:none;border-radius:6px;background:var(--sel-bg)}
+
+    .side{position:sticky;top:24px;display:flex;flex-direction:column;gap:12px;}
+    .panel{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 8px 26px rgba(16,24,40,0.04);color:var(--text)}
+    .legend-row{display:flex;gap:10px;align-items:center;margin:8px 0}
+    .swatch{width:18px;height:18px;border-radius:4px;display:inline-block}
+
+    .btn{
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      color:#fff;border:none;padding:10px 14px;border-radius:999px;font-weight:700;cursor:pointer;width:100%;
+      box-shadow:0 8px 20px rgba(43,138,126,0.12);
+    }
+    .btn.secondary{background:var(--soft-btn);color:var(--text);box-shadow:none}
+
+    #result{margin-top:12px;padding:14px;border-radius:10px;background:linear-gradient(180deg,#f8fffb,#ffffff);display:none;border-left:6px solid var(--accent)}
+    body.dark #result{background:linear-gradient(180deg,rgba(255,255,255,0.02),var(--card));border-left:6px solid var(--accent)}
+
+    #result h3{margin:0 0 8px 0}
+    #result p{margin:6px 0;color:var(--muted);line-height:1.55}
+
+    .pad-visual{display:block;margin:18px auto 0 auto;max-width:260px;border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,0.06);}
+
+    .faq{margin-top:18px}
+    .acc-item{border-top:1px solid rgba(0,0,0,0.04)}
+    .acc-button{background:none;border:none;padding:12px 0;width:100%;text-align:left;font-weight:700;cursor:pointer;display:flex;justify-content:space-between;color:var(--text)}
+    .acc-content{display:none;color:var(--muted);padding-bottom:12px}
+
+    #spinner{position:fixed;inset:0;background:rgba(0,0,0,0.35);display:none;align-items:center;justify-content:center;z-index:9999}
+    .spinner-dot{width:56px;height:56px;border:6px solid rgba(255,255,255,0.12);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    .invalid-note{
+      margin-top:12px;padding:10px;border-radius:8px;background:#fff3f2;color:#8a1b0c;border:1px solid #f0a8a2;
+    }
+    body.dark .invalid-note{ background: rgba(255, 70, 70, 0.06); color: #ffb4b4; border:1px solid rgba(255,70,70,0.12); }
+
+    /* ✅ Responsive adjustments */
+    @media(max-width:980px){
+      .grid{grid-template-columns:1fr}
+      .side{position:static}
+    }
+
+    @media(max-width:768px){
+      body{padding:12px;}
+      header{flex-direction:column;align-items:flex-start;gap:10px;}
+      .brand{width:100%;justify-content:center;text-align:center;}
+      .controls{justify-content:center;width:100%;}
+      .logo{width:56px;height:56px;font-size:18px;}
+      h1{font-size:18px;text-align:center;}
+      p.lead{font-size:13px;text-align:center;}
+      .grid{gap:14px;}
+      .card{padding:14px;}
+      .panel{padding:12px;}
+      .btn{font-size:14px;padding:9px 12px;}
+      .pad-visual{max-width:220px;}
+    }
+
+    @media(max-width:480px){
+      header{gap:8px;}
+      .logo{width:48px;height:48px;font-size:16px;}
+      h1{font-size:16px;}
+      p.lead{font-size:12px;}
+      .icon-btn{padding:6px 10px;font-size:13px;}
+      .switch{width:48px;height:26px;}
+      .switch .knob{width:18px;height:18px;}
+      .btn{padding:8px 10px;font-size:13px;}
+      .panel ul{font-size:13px;}
+      #fileLabel{padding:14px;font-size:13px;}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">M</div>
+        <div>
+          <h1>MenstruAI</h1>
+          <p class="lead">Analyze your menstrual test strip privately in your browser. Upload → crop (optional) → analyze.</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <!-- Language (Soft) toggle: toggles between Soft English and Hinglish -->
+        <button id="langBtn" class="icon-btn" title="Toggle language">
+          <span id="langLabel">Soft</span>
+          <small id="langSub">EN</small>
+        </button>
+
+        <!-- Fancy Dark mode switch: includes animated knob that becomes sun -->
+        <div class="theme-switch">
+          <div id="darkBtn" class="icon-btn" title="Toggle dark mode" style="padding:6px 10px;display:flex;align-items:center;gap:8px;">
+            <div id="switch" class="switch" aria-hidden="true">
+              <div id="knob" class="knob" style="display:flex;align-items:center;justify-content:center;">
+                <span id="switchIcon" class="icon">🌙</span>
+              </div>
+            </div>
+            <small id="darkLabel" style="color:var(--muted);font-weight:700">Dark</small>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: Analyzer -->
+      <div class="card">
+        <div class="uploader">
+          <label id="fileLabel" tabindex="0">
+            <input id="fileInput" type="file" accept="image/*">
+            <div style="font-weight:700;color:var(--accent2)">Click to choose or drop an image</div>
+            <div style="color:var(--muted);margin-top:6px;font-size:13px">A clear, well-lit photo with the strip filling the frame gives best results.</div>
+          </label>
+
+          <div id="previewWrap">
+            <canvas id="previewCanvas"></canvas>
+            <div id="selBox" class="selection"></div>
+          </div>
+
+          <!-- included image (user-supplied) -->
+          <img src="pad.jpg" alt="visual" class="pad-visual" id="padVisual">
+
+          <div style="display:flex;gap:10px;margin-top:12px">
+            <button id="analyzeBtn" class="btn" style="flex:1">Analyze Strip</button>
+            <button id="resetBtn" class="btn secondary" style="flex:1">Reset</button>
+          </div>
+
+          <div id="result" aria-live="polite"></div>
+
+        </div>
+      </div>
+
+      <!-- RIGHT: Info / Legend / FAQ -->
+      <aside class="side">
+        <div class="panel">
+          <h4 style="margin:0 0 6px 0">Legend</h4>
+          <div class="legend-row"><span class="swatch" style="background:#e74c3c"></span> Red — Normal</div>
+          <div class="legend-row"><span class="swatch" style="background:#20c9a0"></span> Greenish-blue — CRP / Inflammation</div>
+          <div class="legend-row"><span class="swatch" style="background:#9348b1"></span> Purple — CA-125</div>
+        </div>
+
+        <div class="panel">
+          <h4 style="margin:0 0 6px 0">Quick tips</h4>
+          <ul style="margin:0;padding-left:18px;color:var(--muted);line-height:1.6">
+            <li>Use natural light; avoid harsh shadows.</li>
+            <li>Place strip on a plain background and focus closely.</li>
+            <li>Crop to the strip area for best accuracy (drag on the image).</li>
+          </ul>
+        </div>
+
+        <div class="panel faq">
+          <h4 style="margin:0 0 8px 0">FAQs</h4>
+          <div class="acc-item">
+            <button class="acc-button">What does greenish-blue mean? <span>+</span></button>
+            <div class="acc-content">This may indicate inflammation markers (CRP). Follow up with a physician for confirmation.</div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-button">How to take a good photo? <span>+</span></button>
+            <div class="acc-content">Crop closely, use even daylight, and avoid reflections. If uncertain, retake with the strip centered on a plain surface.</div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-button">Is my image uploaded? <span>+</span></button>
+            <div class="acc-content">No — everything runs locally in your browser and leaves no server traces.</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- spinner -->
+  <div id="spinner"><div class="spinner-dot"></div></div>
+
+  <!-- hidden working canvas -->
+  <canvas id="workCanvas" style="display:none"></canvas>
+
+  <script>
+    /* ---------- UI elements ---------- */
+    const fileInput = document.getElementById('fileInput');
+    const previewCanvas = document.getElementById('previewCanvas');
+    const ctx = previewCanvas.getContext('2d');
+    const selBox = document.getElementById('selBox');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const resultDiv = document.getElementById('result');
+    const spinner = document.getElementById('spinner');
+    const workCanvas = document.getElementById('workCanvas');
+    const padVisual = document.getElementById('padVisual');
+
+    const darkBtn = document.getElementById('darkBtn');
+    const switchWrap = document.getElementById('switch');
+    const knob = document.getElementById('knob');
+    const switchIcon = document.getElementById('switchIcon');
+    const darkLabel = document.getElementById('darkLabel');
+
+    const langBtn = document.getElementById('langBtn');
+    const langLabel = document.getElementById('langLabel');
+    const langSub = document.getElementById('langSub');
+
+    /* ---------- language state (Soft / Hinglish) ---------- */
+    let useHinglish = false; // Soft = English gentle; toggle to Hinglish if user wants
+    function updateLangUI(){
+      langLabel.textContent = useHinglish ? 'हिंग्लिश' : 'Soft';
+      langSub.textContent = useHinglish ? 'HI' : 'EN';
+    }
+    langBtn.onclick = ()=>{
+      useHinglish = !useHinglish;
+      updateLangUI();
+    };
+    updateLangUI();
+
+    /* ---------- dark mode - fancy animated switch ---------- */
+    // Initialize from current body state
+    function updateSwitchUI(){
+      const isDark = document.body.classList.contains('dark');
+      if(isDark){
+        switchWrap.classList.add('sun');
+        switchIcon.textContent = '☀️';
+        darkLabel.textContent = 'Light';
+      } else {
+        switchWrap.classList.remove('sun');
+        switchIcon.textContent = '🌙';
+        darkLabel.textContent = 'Dark';
+      }
+    }
+
+    darkBtn.onclick = ()=>{
+      document.body.classList.toggle('dark');
+      // animate knob by toggling class and updating icon/label
+      updateSwitchUI();
+    };
+
+    // initial
+    updateSwitchUI();
+
+    /* ---------- drag & drop support on the dashed area (fileLabel) ---------- */
+    const fileLabel = document.getElementById('fileLabel');
+    ['dragenter','dragover'].forEach(ev=> fileLabel.addEventListener(ev, e=>{ e.preventDefault(); fileLabel.style.borderColor = 'rgba(43,138,126,0.45)'; }));
+    ['dragleave','drop'].forEach(ev=> fileLabel.addEventListener(ev, e=>{ e.preventDefault(); fileLabel.style.borderColor = ''; }));
+    fileLabel.addEventListener('drop', e=>{
+      e.preventDefault();
+      if(e.dataTransfer.files && e.dataTransfer.files[0]) fileInput.files = e.dataTransfer.files;
+      handleFile();
+    });
+
+    /* ---------- load image into preview canvas ---------- */
+    let img = new Image();
+    let naturalW = 0, naturalH = 0;
+    fileInput.addEventListener('change', handleFile);
+
+    function handleFile(){
+      const f = fileInput.files[0];
+      if(!f) return;
+      const reader = new FileReader();
+      reader.onload = (ev)=>{
+        img = new Image();
+        img.onload = ()=>{
+          naturalW = img.width; naturalH = img.height;
+          const maxW = Math.min(1000, naturalW);
+          const scale = maxW / naturalW;
+          previewCanvas.width = Math.round(naturalW * scale);
+          previewCanvas.height = Math.round(naturalH * scale);
+          previewCanvas.style.width = '100%';
+          ctx.clearRect(0,0,previewCanvas.width, previewCanvas.height);
+          ctx.drawImage(img, 0, 0, previewCanvas.width, previewCanvas.height);
+          // reset selection
+          selBox.style.display = 'none';
+          sel = null;
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(f);
+    }
+
+    /* ---------- simple crop (mouse-based) ---------- */
+    let sel = null; // {x,y,w,h} in canvas coordinates
+    let dragging = false, startX=0, startY=0;
+    previewCanvas.addEventListener('mousedown', (e)=>{
+      const rect = previewCanvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (previewCanvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (previewCanvas.height / rect.height);
+      startX = x; startY = y;
+      dragging = true;
+      selBox.style.display = 'block';
+      selBox.style.left = (e.clientX - rect.left) + 'px';
+      selBox.style.top = (e.clientY - rect.top) + 'px';
+      selBox.style.width = '0px';
+      selBox.style.height = '0px';
+    });
+    window.addEventListener('mousemove', (e)=>{
+      if(!dragging) return;
+      const rect = previewCanvas.getBoundingClientRect();
+      let cx = (e.clientX - rect.left) * (previewCanvas.width / rect.width);
+      let cy = (e.clientY - rect.top) * (previewCanvas.height / rect.height);
+      // clamp
+      cx = Math.max(0, Math.min(previewCanvas.width, cx));
+      cy = Math.max(0, Math.min(previewCanvas.height, cy));
+      const x = Math.min(startX, cx), y = Math.min(startY, cy);
+      const w = Math.abs(cx - startX), h = Math.abs(cy - startY);
+      // position box in CSS pixels:
+      const left = x / (previewCanvas.width) * rect.width;
+      const top = y / (previewCanvas.height) * rect.height;
+      const boxW = w / (previewCanvas.width) * rect.width;
+      const boxH = h / (previewCanvas.height) * rect.height;
+      selBox.style.left = rect.left + left - rect.left + 'px';
+      selBox.style.top = rect.top + top - rect.top + 'px';
+      selBox.style.width = boxW + 'px';
+      selBox.style.height = boxH + 'px';
+      sel = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
+    });
+    window.addEventListener('mouseup', ()=>{ dragging = false; });
+
+    /* ---------- color detection helpers ---------- */
+    function rgbToHsl(r,g,b){
+      r/=255; g/=255; b/=255;
+      const max = Math.max(r,g,b), min = Math.min(r,g,b);
+      let h=0,s=0,l=(max+min)/2;
+      if(max!==min){
+        const d = max-min;
+        s = l>0.5 ? d/(2-max-min) : d/(max+min);
+        switch(max){
+          case r: h = (g-b)/d + (g<b?6:0); break;
+          case g: h = (b-r)/d + 2; break;
+          case b: h = (r-g)/d + 4; break;
+        }
+        h /= 6;
+      }
+      return [h*360, s, l];
+    }
+
+    /* ---------- pointers text (final messages) ---------- */
+    const POINTERS_EN = {
+      red: `<strong>RED — Dietary & care pointers</strong><br><br>
+Include iron-rich foods such as leafy greens and lean meats to support replenishment during menstruation.<br><br>
+Consume a variety of fruits and vegetables to provide essential vitamins and antioxidants.<br><br>
+Choose whole grains to maintain steady energy levels and support digestion.<br><br>
+Incorporate lean proteins and healthy fats like fish, nuts, and avocados.<br><br>
+Limit intake of caffeine, alcohol, and processed foods.<br><br>
+Stay well-hydrated and ensure adequate rest.<br><br>
+These recommendations promote hormonal balance and overall menstrual health.`,
+      teal: `<strong>GREENISH-BLUE — Dietary & care pointers</strong><br><br>
+Eat plenty of colorful vegetables, especially cruciferous ones like broccoli, kale, and cabbage.<br><br>
+Include a variety of whole fruits daily.<br><br>
+Choose whole grains such as brown rice, quinoa, and oats.<br><br>
+Opt for lean proteins like fish, poultry, beans, and legumes.<br><br>
+Include healthy fats from olive oil, nuts, and avocados.<br><br>
+Limit red meat, processed foods, sugar, and fried foods.<br><br>
+Stay hydrated with water and consider herbal teas for liver support.<br><br>
+Avoid or limit alcohol consumption.<br><br>
+Consider supplements like omega-3 fatty acids, vitamin D, or turmeric only after consulting a doctor.`,
+      purple: `<strong>PURPLE — Dietary & care pointers</strong><br><br>
+Eat plenty of colorful vegetables, especially cruciferous ones like broccoli, kale, and cabbage.<br><br>
+Include a variety of whole fruits daily.<br><br>
+Choose whole grains such as brown rice, quinoa, and oats.<br><br>
+Opt for lean proteins like fish, poultry, beans, and legumes.<br><br>
+Include healthy fats from olive oil, nuts, and avocados.<br><br>
+Limit red meat, processed foods, sugar, and fried foods.<br><br>
+Stay hydrated with water and consider herbal teas for liver support.<br><br>
+Avoid or limit alcohol consumption.<br><br>
+Consider supplements like omega-3 fatty acids, vitamin D, or turmeric only after consulting a doctor.`
+    };
+
+    const POINTERS_HI = {
+      red: `<strong>RED — पोषण और देखभाल</strong><br><br>
+पत्तेदार साग और दुबला मांस जैसी आयरन-समृद्ध चीज़ें शामिल करें ताकि मासिक धर्म के दौरान रिकवरी में मदद मिले।<br><br>
+फलों और सब्ज़ियों की विविधता रखें; ये विटामिन और एंटीऑक्सिडेंट देते हैं।<br><br>
+पूर्ण अनाज चुनें ताकि ऊर्जा स्थिर रहे और पाचन ठीक रहे।<br><br>
+दलिया, मछली, नट्स और एवोकाडो जैसे स्वस्थ वसा और प्रोटीन शामिल करें।<br><br>
+कैफ़ीन, शराब और प्रोसेस्ड फ़ूड सीमित रखें।<br><br>
+पर्याप्त जल पिएं और आराम लें।`,
+      teal: `<strong>GREENISH-BLUE — पोषण और सुझाव</strong><br><br>
+रंग-बिरंगी सब्ज़ियाँ खाएँ, खासकर ब्रोकली, केल और पत्ता गोभी जैसी क्रुसीफेरस सब्ज़ियाँ।<br><br>
+हर दिन विभिन्न फल लें।<br><br>
+ब्राउन राइस, क्विनोआ और ओट्स जैसे सम्पूर्ण अनाज चुनें।<br><br>
+मछली, पोल्ट्री, बीन्स और दालें जैसे प्रोटीन लें।<br><br>
+ओलिव ऑयल, नट्स और एवोकाडो से स्वस्थ वसा लें।<br><br>
+लाल मांस, प्रोसेस्ड फ़ूड, चीनी और तले हुए खाद्य सीमित रखें।<br><br>
+जल प्रचुर मात्रा में लें और हर्बल चाय पर विचार करें; शराब से दूरी रखें।`,
+      purple: `<strong>PURPLE — पोषण और सुझाव</strong><br><br>
+रंगीन सब्ज़ियाँ, विशेषकर क्रुसीफेरस (ब्रोकली, केल) शामिल करें।<br><br>
+विभिन्न फल रोज़ लें।<br><br>
+ब्राउन राइस, क्विनोआ और ओट्स जैसे पूरे अनाज चुनें।<br><br>
+मछली, पोल्ट्री, दालें और बीन्स से प्रोटीन लें।<br><br>
+ओलिव ऑयल, नट्स और एवोकाडो जैसी स्वस्थ वसा शामिल करें।<br><br>
+लाल मांस, प्रोसेस्ड फ़ूड और चीनी कम करें; पर्याप्त जल पिएँ।`
+    };
+
+    /* ---------- analysis routine ---------- */
+    function analyzeImage(){
+      if(!img.src){
+        alert(useHinglish ? 'कृपया सबसे पहले एक फोटो अपलोड करें।' : 'Please upload an image first.');
+        return;
+      }
+      spinner.style.display = 'flex';
+      resultDiv.style.display = 'none';
+
+      setTimeout(()=>{
+        // determine crop region (if sel exists use it else use whole)
+        let sx = 0, sy = 0, sw = previewCanvas.width, sh = previewCanvas.height;
+        if(sel && sel.w > 8 && sel.h > 8){
+          sx = sel.x; sy = sel.y; sw = sel.w; sh = sel.h;
+        }
+        // draw selected region into working canvas (actual pixels)
+        const w = Math.max(1, sw), h = Math.max(1, sh);
+        workCanvas.width = w; workCanvas.height = h;
+        const wctx = workCanvas.getContext('2d');
+        // copy from preview canvas
+        wctx.drawImage(previewCanvas, sx, sy, sw, sh, 0, 0, w, h);
+
+        const imageData = wctx.getImageData(0,0,w,h).data;
+        let counts = { red:0, teal:0, purple:0, other:0 }, sampled = 0;
+
+        // sample every 3rd pixel for speed
+        for(let i = 0; i < imageData.length; i += 12){
+          const r = imageData[i], g = imageData[i+1], b = imageData[i+2];
+          const [hue, sat, lig] = rgbToHsl(r,g,b);
+          if(lig > 0.95 || lig < 0.06 || sat < 0.12) continue;
+          sampled++;
+          if((hue <= 20 || hue >= 340) && sat > 0.15) counts.red++;
+          else if(hue >= 150 && hue <= 200) counts.teal++;
+          else if(hue >= 250 && hue <= 290) counts.purple++;
+          else counts.other++;
+        }
+
+        // fallback: if sampled too few -> sample denser
+        if(sampled < 80){
+          counts = { red:0, teal:0, purple:0, other:0 }; sampled = 0;
+          for(let i = 0; i < imageData.length; i += 4){
+            const r = imageData[i], g = imageData[i+1], b = imageData[i+2];
+            const [hue, sat, lig] = rgbToHsl(r,g,b);
+            if(lig > 0.98 || lig < 0.03 || sat < 0.1) continue;
+            sampled++;
+            if((hue <= 20 || hue >= 340) && sat > 0.12) counts.red++;
+            else if(hue >= 150 && hue <= 200) counts.teal++;
+            else if(hue >= 250 && hue <= 290) counts.purple++;
+            else counts.other++;
+          }
+        }
+
+        const best = Object.keys(counts).reduce((a,b)=>counts[a]>counts[b]?a:b);
+        const share = sampled ? counts[best] / sampled : 0;
+        const final = share > 0.22 ? best : 'other';
+
+        // mapping for short label
+        const map = {
+          red: { color:'#e74c3c', title: useHinglish ? 'RED — स्वस्थ' : 'RED — Healthy' },
+          teal: { color:'#20c9a0', title: useHinglish ? 'GREENISH-BLUE — संभावना सूजन' : 'GREENISH-BLUE — Possible inflammation' },
+          purple: { color:'#9348b1', title: useHinglish ? 'PURPLE — संभावित चिंता' : 'PURPLE — Potential concern' },
+          other: { color:'#9aa0a6', title: useHinglish ? 'अस्पष्ट परिणाम' : 'Unclear result' }
+        };
+
+        // show result & pointers
+        const title = map[final].title;
+        const pointers = useHinglish ? (POINTERS_HI[final] || POINTERS_HI['teal']) : (POINTERS_EN[final] || POINTERS_EN['teal']);
+
+        // Build result HTML. If final is 'other' show invalid message INSIDE result.
+        let invalidHTML = '';
+        if(final === 'other'){
+          // Show invalid message inside result card
+          const msg = useHinglish ? 
+            'या तो फ़ोटो ठीक से नहीं लिया गया है या रंग अमान्य है। कृपया फिर से कोशिश करें।' :
+            'Either the photo wasn\'t taken properly or the colour is invalid. Please try again.';
+          invalidHTML = `<div class="invalid-note" role="alert">${msg}</div>`;
+        }
+
+        resultDiv.innerHTML = `
+          <h3 style="margin:0 0 6px 0">${title}</h3>
+          <div style="display:flex;gap:12px;align-items:center">
+            <div style="width:42px;height:42px;border-radius:8px;background:${map[final].color}"></div>
+            <div style="color:var(--muted)">${useHinglish ? 'सेंपल किए गए पिक्सल/मिलान:' : 'Sampled pixels / agreement:'} <strong>${sampled}</strong> • <strong>${Math.round(share*100)}%</strong></div>
+          </div>
+          <div style="margin-top:12px;color:var(--text)">${pointers}</div>
+          ${invalidHTML}
+        `;
+
+        // ensure result visible + spinner hidden
+        resultDiv.style.display = 'block';
+        spinner.style.display = 'none';
+
+      }, 220); // small delay to show spinner UX
+    }
+
+    analyzeBtn.addEventListener('click', () => {
+      // If preview canvas empty but pad visual exists, draw pad visual onto canvas and analyze (so included image can be analyzed too)
+      if(!img.src && padVisual && padVisual.src){
+        img = new Image();
+        img.onload = ()=>{
+          // draw image into preview canvas
+          naturalW = img.width; naturalH = img.height;
+          const maxW = Math.min(1000, naturalW);
+          const scale = maxW / naturalW;
+          previewCanvas.width = Math.round(naturalW * scale);
+          previewCanvas.height = Math.round(naturalH * scale);
+          ctx.clearRect(0,0,previewCanvas.width, previewCanvas.height);
+          ctx.drawImage(img, 0, 0, previewCanvas.width, previewCanvas.height);
+          selBox.style.display = 'none';
+          sel = null;
+          analyzeImage();
+        };
+        img.src = padVisual.src;
+      } else {
+        analyzeImage();
+      }
+    });
+
+    resetBtn.addEventListener('click', ()=>{
+      // clear everything but keep included image visible
+      fileInput.value = '';
+      ctx.clearRect(0,0,previewCanvas.width, previewCanvas.height);
+      selBox.style.display = 'none';
+      sel = null;
+      resultDiv.style.display = 'none';
+      // ensure reset button remains visible in dark
+      // (styles already handled via CSS variables)
+    });
+
+    /* ---------- accordion FAQ ---------- */
+    document.querySelectorAll('.acc-button').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const content = btn.nextElementSibling;
+        const open = content.style.display === 'block';
+        document.querySelectorAll('.acc-content').forEach(c=>c.style.display='none');
+        document.querySelectorAll('.acc-button span').forEach(s=>s.textContent='+');
+        if(!open){ content.style.display = 'block'; btn.querySelector('span').textContent = '−'; }
+      });
+    });
+
+    // If included pad image exists, keep it tasteful: add click to copy into canvas
+    padVisual.addEventListener('click', ()=>{
+      const tmp = new Image();
+      tmp.onload = ()=>{
+        naturalW = tmp.width; naturalH = tmp.height;
+        const maxW = Math.min(1000, naturalW);
+        const scale = maxW / naturalW;
+        previewCanvas.width = Math.round(naturalW * scale);
+        previewCanvas.height = Math.round(naturalH * scale);
+        ctx.clearRect(0,0,previewCanvas.width, previewCanvas.height);
+        ctx.drawImage(tmp,0,0,previewCanvas.width, previewCanvas.height);
+        selBox.style.display = 'none';
+        sel = null;
+      };
+      tmp.src = padVisual.src;
+    });
+
+    // Accessibility: allow hitting Enter on fileLabel to open file picker
+    fileLabel.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' || e.key === ' ') fileInput.click(); });
+
+    // initial: if you want the included pad image to auto-draw into canvas, remove the comment
+    // (left commented to preserve original behavior)
+    // if(padVisual && padVisual.src){ padVisual.click(); }
+
+  </script>
+</body>
+</html>
